@@ -1,0 +1,16 @@
+# ── LLM & Agent (séance 9 et 10) ─────────────────────────────────────────────
+langchain-core>=0.3
+langchain-openai>=0.2      # ChatOpenAI pointé sur l'API Ollama (port 11434/v1)
+langgraph>=0.2            # create_react_agent + MemorySaver
+
+# ── Données & visualisation (séances 7-8) ────────────────────────────────────
+pandas>=2.0
+plotly>=5.18
+rapidfuzz>=3.0           # jointure floue des titres de jeux (Games ↔ Twitch)
+
+# ── Interface ────────────────────────────────────────────────────────────────
+streamlit>=1.30
+
+# ── Optionnel : serveur MCP (séance 10, bonus) ───────────────────────────────
+# mcp>=1.0
+# langchain-mcp-adapters>=0.1

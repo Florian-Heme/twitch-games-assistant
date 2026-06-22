@@ -1,0 +1,27 @@
+# ── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# ── Données brutes (CSV Kaggle volumineux — ne pas versionner) ────────────────
+data/raw/*.csv
+data/processed/*.csv
+data/processed/*.parquet
+
+# ── Artefacts générés (graphiques, dashboards) ───────────────────────────────
+assets/*.html
+assets/*.png
+
+# ── Streamlit / OS ───────────────────────────────────────────────────────────
+.streamlit/secrets.toml
+.DS_Store
+Thumbs.db
+
+# On garde les dossiers vides dans git grâce aux .gitkeep
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!assets/.gitkeep
