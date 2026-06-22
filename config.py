@@ -3,9 +3,6 @@ Configuration centrale du projet.
 
 Tout ce qui dépend de l'environnement (modèle, chemins) ou des datasets
 (noms de colonnes) est regroupé ici pour ne pas l'éparpiller dans le code.
-
-➡️  Le dictionnaire COLUMNS sera ajusté à l'étape 2, une fois les schémas
-    réels des deux CSV Kaggle connus.
 """
 
 from pathlib import Path
@@ -16,12 +13,32 @@ DATA_RAW = ROOT / "data" / "raw"
 DATA_PROCESSED = ROOT / "data" / "processed"
 ASSETS = ROOT / "assets"
 
-# Fichiers sources (à déposer dans data/raw/)
-GAMES_CSV = DATA_RAW / "games.csv"          # Ultimate Games Dataset (~15k jeux)
-TWITCH_CSV = DATA_RAW / "twitch.csv"        # Top Games on Twitch (2016-2023)
 
-# Dataset joint, produit par src/data_loader.py
-MERGED_CSV = DATA_PROCESSED / "merged.csv"
+def _first_existing(*names: str) -> Path:
+    """Renvoie le premier fichier existant parmi `names` (sinon le 1er nom)."""
+    for n in names:
+        p = DATA_RAW / n
+        if p.exists():
+            return p
+    return DATA_RAW / names[0]
+
+
+# Fichiers sources (à déposer dans data/raw/)
+# Le dataset jeux complet (~15k lignes) ; à défaut, la version allégée (démo).
+GAMES_CSV = _first_existing(
+    "Ultimate_Games_Dataset.csv",
+    "Ultimate_Games_Dataset_lighter.csv",
+)
+# Twitch par jeu et par mois (clé de jointure : la colonne "Game").
+TWITCH_GAME_CSV = _first_existing("Twitch_game_data.csv")
+# Twitch global mensuel (toile de fond — non joint).
+TWITCH_GLOBAL_CSV = _first_existing("Twitch_global_data.csv")
+
+TWITCH_GAME_ENCODING = "cp1252"   # ce CSV n'est pas en UTF-8
+
+# Sorties produites par src/data_loader.py
+MERGED_CSV = DATA_PROCESSED / "merged.csv"            # 1 ligne par jeu
+MATCH_AUDIT_CSV = DATA_PROCESSED / "match_audit.csv"  # transparence sur la jointure
 
 # ── Modèle Ollama ────────────────────────────────────────────────────────────
 # On passe par l'API compatible OpenAI d'Ollama (port 11434/v1) : plus fiable
@@ -31,32 +48,37 @@ OLLAMA_BASE_URL = "http://localhost:11434/v1"
 OLLAMA_API_KEY = "ollama"          # clé fictive requise par l'API
 TEMPERATURE = 0                    # déterminisme : recommandé pour un agent
 
-# ── Mapping des colonnes ─────────────────────────────────────────────────────
-# Noms LOGIQUES utilisés partout dans le code  ->  noms RÉELS dans les CSV.
-# /!\ Valeurs provisoires : à corriger avec les vrais en-têtes à l'étape 2.
+# ── Mapping des colonnes : nom LOGIQUE -> nom RÉEL dans le CSV ────────────────
 COLUMNS = {
     "games": {
-        "title": "Title",            # nom du jeu (clé de jointure)
-        "developer": "Developer",
-        "publisher": "Publisher",
-        "genre": "Genre",
-        "platform": "Platform",
-        "release_date": "Release Date",
-        "metacritic": "Metacritic",
-        "user_score": "User Score",
-        "playtime": "Playtime",
+        "title": "title",                 # clé de jointure
+        "release_year": "release_year",
+        "genres": "all_genres",           # séparées par "|"
+        "theme": "theme",
+        "developer": "developers",        # séparés par "|"
+        "publisher": "publishers",        # séparés par "|"
+        "platforms": "all_platforms",     # séparées par "|"
+        "esrb": "esrb_rating",
+        "user_rating": "user_rating",     # /5
+        "metacritic": "metacritic",       # /100
+        "playtime": "avg_playtime_hours",
+        "popularity": "popularity_score",
     },
     "twitch": {
-        "title": "Game",             # nom du jeu (clé de jointure)
+        "title": "Game",                  # clé de jointure
         "month": "Month",
+        "year": "Year",
         "rank": "Rank",
-        "hours_watched": "Hours Watched",
-        "hours_streamed": "Hours Streamed",
-        "peak_viewers": "Peak Viewers",
-        "avg_viewers": "Average Viewers",
+        "hours_watched": "Hours_watched",
+        "hours_streamed": "Hours_streamed",
+        "peak_viewers": "Peak_viewers",
+        "avg_viewers": "Avg_viewers",
         "streamers": "Streamers",
+        "peak_channels": "Peak_channels",
+        "avg_channels": "Avg_channels",
+        "avg_viewer_ratio": "Avg_viewer_ratio",
     },
 }
 
 # ── Jointure floue ───────────────────────────────────────────────────────────
-FUZZY_THRESHOLD = 85   # score rapidfuzz minimal (0-100) pour apparier 2 titres
+FUZZY_THRESHOLD = 0.88   # score de similarité minimal (0-1) pour apparier 2 titres
