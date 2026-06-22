@@ -101,7 +101,7 @@ twitch-games-assistant/
 ## Avancement
 
 - [x] **Étape 1** — Échafaudage du repo (structure, config, README, git)
-- [ ] **Étape 2** — Chargement et jointure floue des données
+- [x] **Étape 2** — Chargement et jointure floue des données (77 % des jeux appariés)
 - [ ] **Étape 3** — Les 6 outils + l'agent ReAct
 - [ ] **Étape 4** — Interface Streamlit complète
 - [ ] **Étape 5** — Support de présentation
