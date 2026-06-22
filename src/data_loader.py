@@ -29,17 +29,24 @@ import pandas as pd
 
 import config
 
-# rapidfuzz si dispo (rapide), sinon difflib (bibliothèque standard)
+# rapidfuzz si dispo (rapide, vectorisé), sinon difflib (bibliothèque standard)
 try:
-    from rapidfuzz.fuzz import ratio as _rf_ratio
+    from rapidfuzz import fuzz, process
 
-    def _similarity(a: str, b: str) -> float:
-        return _rf_ratio(a, b) / 100.0
+    _HAS_RAPIDFUZZ = True
+
+    def _best_matches(query: str, choices: list[str], limit: int = 5):
+        """Top-`limit` candidats (texte, score 0-1) triés par score décroissant."""
+        res = process.extract(query, choices, scorer=fuzz.ratio, limit=limit)
+        return [(c, s / 100.0) for c, s, _ in res]
 except ImportError:  # pragma: no cover
     from difflib import SequenceMatcher
 
-    def _similarity(a: str, b: str) -> float:
-        return SequenceMatcher(None, a, b).ratio()
+    _HAS_RAPIDFUZZ = False
+
+    def _best_matches(query: str, choices: list[str], limit: int = 5):
+        scored = ((c, SequenceMatcher(None, query, c).ratio()) for c in choices)
+        return sorted(scored, key=lambda x: x[1], reverse=True)[:limit]
 
 
 G = config.COLUMNS["games"]
@@ -113,6 +120,16 @@ def load_games() -> pd.DataFrame:
             df[col] = pd.to_numeric(df[col], errors="coerce")
 
     df["title_norm"] = df["title"].map(normalize_title)
+
+    # Déduplication : le dataset complet peut répéter un même jeu. On ne garde
+    # qu'une ligne par titre (la plus populaire si la colonne existe).
+    before = len(df)
+    if "popularity" in df.columns:
+        df = df.sort_values("popularity", ascending=False, na_position="last")
+    df = df.drop_duplicates(subset="title_norm", keep="first").reset_index(drop=True)
+    dropped = before - len(df)
+    if dropped:
+        print(f"  (dédoublonnage jeux : {dropped} doublon(s) de titre retiré(s))")
     return df
 
 
@@ -147,6 +164,9 @@ def aggregate_twitch(tw: pd.DataFrame) -> pd.DataFrame:
 # ── 4. Jointure floue ────────────────────────────────────────────────────────
 def fuzzy_merge(games: pd.DataFrame, twitch_agg: pd.DataFrame) -> pd.DataFrame:
     """Joint games + twitch_agg en appariant les titres (exact puis flou sécurisé)."""
+    if not _HAS_RAPIDFUZZ and len(games) > 1000:
+        print("⚠️  rapidfuzz absent : la jointure floue sera TRÈS lente sur un gros "
+              "dataset (~30 min pour 15k jeux). Installez-le : pip install rapidfuzz")
     tw_index = {row.title_norm: row for row in twitch_agg.itertuples(index=False)}
     tw_norms = list(tw_index)
 
@@ -156,16 +176,20 @@ def fuzzy_merge(games: pd.DataFrame, twitch_agg: pd.DataFrame) -> pd.DataFrame:
         if gn in tw_index:
             matches.append((row.Index, gn, "exact", 1.0))
             continue
-        # recherche du meilleur candidat flou
-        best, best_score = None, 0.0
-        for tn in tw_norms:
-            s = _similarity(gn, tn)
-            if s > best_score:
-                best_score, best = s, tn
-        if best and best_score >= config.FUZZY_THRESHOLD and not _is_sequel_mismatch(gn, best):
-            matches.append((row.Index, best, "fuzzy", round(best_score, 3)))
+        # parmi les meilleurs candidats flous, on prend le 1er qui passe le
+        # garde-fou anti-suites (ainsi un faux positif n'écarte pas un bon match)
+        chosen, chosen_score = None, 0.0
+        for cand, score in _best_matches(gn, tw_norms, limit=5):
+            if chosen_score == 0.0:
+                chosen_score = score  # mémorise le meilleur score brut (pour l'audit)
+            if score >= config.FUZZY_THRESHOLD and not _is_sequel_mismatch(gn, cand):
+                chosen = cand
+                chosen_score = score
+                break
+        if chosen:
+            matches.append((row.Index, chosen, "fuzzy", round(chosen_score, 3)))
         else:
-            matches.append((row.Index, None, "none", round(best_score, 3)))
+            matches.append((row.Index, None, "none", round(chosen_score, 3)))
 
     games = games.copy()
     games["_match_norm"] = [m[1] for m in matches]
