@@ -147,6 +147,38 @@ FIELD_REFERENCE = {
 }
 
 
+def _apply_bounds(df, cx, cy, x_min, x_max, y_min, y_max):
+    """Filtre df selon les bornes. Redirige une borne 'sans effet' vers l'autre
+    axe numérique si elle y est pertinente (corrige les confusions d'axe du LLM)."""
+    axes = {}
+    if cx and cx in df.columns and pd.api.types.is_numeric_dtype(df[cx]):
+        axes["x"] = cx
+    if cy and cy in df.columns and pd.api.types.is_numeric_dtype(df[cy]):
+        axes["y"] = cy
+    bounds = [("x", _num(x_min), False), ("x", _num(x_max), True),
+              ("y", _num(y_min), False), ("y", _num(y_max), True)]
+    for axis, val, is_max in bounds:
+        if val is None:
+            continue
+        col = axes.get(axis)
+        other = axes.get("y" if axis == "x" else "x")
+        # si la borne ne filtre rien sur son axe mais serait utile sur l'autre -> redirige
+        if col is not None and other is not None:
+            s = df[col]
+            noop = (val >= s.max()) if is_max else (val <= s.min())
+            if noop:
+                o = df[other]
+                useful = (val < o.max()) if is_max else (val > o.min())
+                if useful:
+                    col = other
+        elif col is None:                 # axe visé non numérique -> bascule sur l'autre
+            col = other
+        if col is None:
+            continue
+        df = df[df[col] <= val] if is_max else df[df[col] >= val]
+    return df
+
+
 def _norm(s: str) -> str:
     # on garde les underscores : certaines clés/colonnes en contiennent
     # (ex. "peak_viewers", "hours_watched_total")
@@ -178,12 +210,32 @@ def _clean(s) -> str:
 
 
 def _num(v):
-    """Parse une borne numérique optionnelle (gère chaînes, '1e9', None) -> float | None."""
+    """Parse une borne numérique tolérante : '1e9', '1,000,000,000', '1 000', '3,5'…"""
     s = _clean(v)
     if not s:
         return None
+    s = s.replace(" ", "").replace("_", "").replace("\u202f", "").replace("\xa0", "")
     try:
-        return float(s.replace(" ", "").replace(",", "."))
+        if "e" in s.lower() and "," not in s:
+            return float(s)
+    except ValueError:
+        pass
+    has_c, has_d = "," in s, "." in s
+    if has_c and has_d:                       # le dernier séparateur est la décimale
+        if s.rfind(",") > s.rfind("."):
+            s = s.replace(".", "").replace(",", ".")
+        else:
+            s = s.replace(",", "")
+    elif has_c:                               # virgule seule
+        parts = s.split(",")
+        if len(parts) == 2 and len(parts[1]) in (1, 2):
+            s = s.replace(",", ".")           # décimale française (3,5)
+        else:
+            s = s.replace(",", "")            # séparateur de milliers (1,000,000)
+    elif has_d and len(s.split(".")) > 2:     # points de milliers (1.000.000)
+        s = s.replace(".", "")
+    try:
+        return float(s)
     except ValueError:
         return None
 
@@ -503,14 +555,8 @@ def plot_chart(kind: str, x: str, y: str = "", genre: str = "", title: str = "",
             if genre and genre != "evolution":
                 df = df[df["genres"].fillna("").str.contains(genre, case=False)]
 
-            # bornes de zoom : on exclut les jeux hors de l'intervalle demandé
-            for col, lo, hi in ((cx, x_min, x_max), (cy, y_min, y_max)):
-                if col and col in df.columns and pd.api.types.is_numeric_dtype(df[col]):
-                    lo_v, hi_v = _num(lo), _num(hi)
-                    if lo_v is not None:
-                        df = df[df[col] >= lo_v]
-                    if hi_v is not None:
-                        df = df[df[col] <= hi_v]
+            # bornes de zoom (avec redirection d'axe si le LLM se trompe d'axe)
+            df = _apply_bounds(df, cx, cy, x_min, x_max, y_min, y_max)
 
             if kind == "scatter":
                 if not cy:
