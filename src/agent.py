@@ -51,7 +51,8 @@ EXEMPLES DE CHOIX D'OUTIL :
 - « Graphique des heures par genre » -> plot_chart(kind="bar", x="genre", y="heures regardées")
 - « Répartition multijoueur vs solo » -> plot_chart(kind="pie", x="mode", y="heures regardées")
 
-CATÉGORIES disponibles pour x : genre, mode (multijoueur/solo), éditeur, développeur, thème, esrb.
+CATÉGORIES disponibles pour x : genre, mode (multijoueur/solo), décennie, style graphique, \
+dimension (2D/3D), éditeur, développeur, thème, esrb, niveau de note, niveau metacritic.
 
 OUTILS DISPONIBLES :
 - search_games : filtrer des jeux (genre, éditeur, note Metacritic, tri).

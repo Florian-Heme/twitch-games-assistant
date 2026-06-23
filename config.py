@@ -58,13 +58,32 @@ COLUMNS = {
         "developer": "developers",        # séparés par "|"
         "publisher": "publishers",        # séparés par "|"
         "platforms": "all_platforms",     # séparées par "|"
+        "platform_count": "platform_count",
         "esrb": "esrb_rating",
         "is_multiplayer": "is_multiplayer",  # 1 = a un mode multijoueur, 0 = solo
         "game_mode": "game_mode",
+        "art_style": "art_style",          # Realistic / Stylized / Pixel Art…
+        "view_dimension": "view_dimension",  # 2D / 3D / 2D-3D
+        "controls": "controls",
+        "decade": "decade",                # 2010s, 2020s…
+        "rating_tier": "rating_tier",      # masterpiece / excellent / good…
+        "metacritic_tier": "metacritic_tier",
         "user_rating": "user_rating",     # /5
         "metacritic": "metacritic",       # /100
         "playtime": "avg_playtime_hours",
         "popularity": "popularity_score",
+        "engagement": "engagement_score",
+        "ratings_count": "ratings_count",
+        "reviews_count": "reviews_count",
+        "library_count": "library_count",
+        "achievements_count": "achievements_count",
+        "series_count": "game_series_count",
+        "status_owned": "status_owned",
+        "status_beaten": "status_beaten",
+        "status_playing": "status_playing",
+        "status_dropped": "status_dropped",
+        "status_toplay": "status_toplay",
+        "status_yet": "status_yet",
     },
     "twitch": {
         "title": "Game",                  # clé de jointure

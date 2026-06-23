@@ -57,6 +57,37 @@ METRICS = {  # colonnes numériques
     "année de sortie": "release_year",
     "year": "release_year",
     "release year": "release_year",
+    "engagement": "engagement",
+    "score d'engagement": "engagement",
+    "platform_count": "platform_count",
+    "nombre de plateformes": "platform_count",
+    "plateformes": "platform_count",
+    "ratings_count": "ratings_count",
+    "nombre d'avis": "ratings_count",
+    "nombre de notes": "ratings_count",
+    "reviews_count": "reviews_count",
+    "nombre de critiques": "reviews_count",
+    "critiques": "reviews_count",
+    "library_count": "library_count",
+    "bibliothèques": "library_count",
+    "possessions": "library_count",
+    "achievements_count": "achievements_count",
+    "succès": "achievements_count",
+    "trophées": "achievements_count",
+    "series_count": "series_count",
+    "épisodes de la série": "series_count",
+    "status_owned": "status_owned",
+    "joueurs possèdent": "status_owned",
+    "status_beaten": "status_beaten",
+    "jeux terminés": "status_beaten",
+    "terminé": "status_beaten",
+    "status_playing": "status_playing",
+    "en cours": "status_playing",
+    "status_dropped": "status_dropped",
+    "abandonné": "status_dropped",
+    "status_toplay": "status_toplay",
+    "à jouer": "status_toplay",
+    "status_yet": "status_yet",
 }
 CATEGORIES = {  # colonnes catégorielles
     "genre": "primary_genre",
@@ -75,6 +106,20 @@ CATEGORIES = {  # colonnes catégorielles
     "solo": "mode",
     "multiplayer": "mode",
     "singleplayer": "mode",
+    "art_style": "art_style",
+    "style graphique": "art_style",
+    "style": "art_style",
+    "view_dimension": "view_dimension",
+    "dimension": "view_dimension",
+    "2d/3d": "view_dimension",
+    "controls": "controls",
+    "contrôles": "controls",
+    "decade": "decade",
+    "décennie": "decade",
+    "rating_tier": "rating_tier",
+    "niveau de note": "rating_tier",
+    "metacritic_tier": "metacritic_tier",
+    "niveau metacritic": "metacritic_tier",
 }
 ALL_FRIENDLY = {**METRICS, **CATEGORIES}
 
@@ -171,7 +216,11 @@ def _category_help() -> str:
 
 # colonnes à afficher en entier (gros volumes) plutôt qu'avec des décimales
 _BIG_METRICS = {"hours_watched_total", "peak_viewers_max", "avg_viewers_mean",
-                "streamers_mean", "months_on_chart", "best_rank", "release_year"}
+                "streamers_mean", "months_on_chart", "best_rank", "release_year",
+                "platform_count", "ratings_count", "reviews_count", "library_count",
+                "achievements_count", "series_count", "status_owned",
+                "status_beaten", "status_playing", "status_dropped", "status_toplay",
+                "status_yet"}
 
 
 def _fmt(value: float, col: str) -> str:

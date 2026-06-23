@@ -115,7 +115,14 @@ def load_games() -> pd.DataFrame:
         if col in df.columns:
             df[col] = df[col].fillna("").str.split("|").str[0].str.strip().replace("", pd.NA)
 
-    for col in ("metacritic", "user_rating", "playtime", "release_year", "popularity"):
+    numeric_cols = (
+        "metacritic", "user_rating", "playtime", "release_year", "popularity",
+        "engagement", "platform_count", "ratings_count", "reviews_count",
+        "library_count", "achievements_count", "series_count",
+        "status_owned", "status_beaten", "status_playing", "status_dropped",
+        "status_toplay", "status_yet",
+    )
+    for col in numeric_cols:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce")
 
