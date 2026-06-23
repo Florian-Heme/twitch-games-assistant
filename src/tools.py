@@ -39,10 +39,15 @@ METRICS = {  # colonnes numériques
     "hours_watched": "hours_watched_total",
     "heures regardées": "hours_watched_total",
     "heures vues": "hours_watched_total",
+    "hours viewed": "hours_watched_total",
+    "hours watched": "hours_watched_total",
+    "watch hours": "hours_watched_total",
     "peak_viewers": "peak_viewers_max",
     "pic de viewers": "peak_viewers_max",
+    "max viewers": "peak_viewers_max",
     "avg_viewers": "avg_viewers_mean",
     "viewers moyens": "avg_viewers_mean",
+    "average viewers": "avg_viewers_mean",
     "streamers": "streamers_mean",
     "months_on_chart": "months_on_chart",
     "mois au classement": "months_on_chart",
@@ -50,6 +55,8 @@ METRICS = {  # colonnes numériques
     "meilleur rang": "best_rank",
     "release_year": "release_year",
     "année de sortie": "release_year",
+    "year": "release_year",
+    "release year": "release_year",
 }
 CATEGORIES = {  # colonnes catégorielles
     "genre": "primary_genre",
@@ -96,20 +103,55 @@ def _clean(s) -> str:
     return "" if s.lower() in _NULLISH else s
 
 
+def _tokens(s: str) -> set:
+    """Ensemble des mots d'un nom (underscores et espaces séparent)."""
+    return {t for t in re.split(r"[ _]+", _norm(s)) if t}
+
+
 def _resolve(name: str, registry: dict) -> str | None:
-    """Résout un nom convivial/approximatif vers une colonne réelle."""
+    """Résout un nom convivial/approximatif/inventé vers une colonne réelle.
+
+    Stratégie en cascade, du plus sûr au plus tolérant :
+      1. correspondance exacte (clé conviviale ou nom réel)
+      2. recouvrement de mots (Jaccard) — gère 'year_of_release' -> 'release_year'
+      3. similarité floue (difflib) en dernier recours
+    """
+    import difflib
+
     n = _norm(name)
-    if n in registry:
-        return registry[n]
-    # nom réel donné directement
-    real_cols = set(registry.values())
-    if n in real_cols:
-        return n
-    # correspondance partielle
+    if not n:
+        return None
+
+    # table candidat (normalisé) -> colonne réelle
+    cand = {}
     for friendly, real in registry.items():
-        if n and (n in friendly or friendly in n):
-            return real
-    return None
+        cand[_norm(friendly)] = real
+        cand[_norm(real)] = real
+
+    # 1) exact
+    if n in cand:
+        return cand[n]
+
+    # 2) recouvrement de mots (Jaccard >= 0.5)
+    qt = _tokens(n)
+    best, best_score = None, 0.0
+    for c, real in cand.items():
+        ct = _tokens(c)
+        if not ct:
+            continue
+        jac = len(qt & ct) / len(qt | ct)
+        if jac > best_score:
+            best_score, best = jac, real
+    if best_score >= 0.5:
+        return best
+
+    # 3) similarité floue (>= 0.82)
+    best2, bs2 = None, 0.0
+    for c, real in cand.items():
+        r = difflib.SequenceMatcher(None, n, c).ratio()
+        if r > bs2:
+            bs2, best2 = r, real
+    return best2 if bs2 >= 0.82 else None
 
 
 def _metric_help() -> str:
@@ -353,14 +395,19 @@ def plot_chart(kind: str, x: str, y: str = "", genre: str = "", title: str = "")
             fig = px.line(ts, x="year", y="hours_watched", color="primary_genre",
                           markers=True, title=title or "Évolution des genres sur Twitch")
         else:
-            cx = _resolve(x, ALL_FRIENDLY) or x
+            cx = _resolve(x, ALL_FRIENDLY)
+            if not cx:
+                return (f"Variable x = '{x}' inconnue.\n{_metric_help()}\n{_category_help()}")
             cy = _resolve(y, METRICS) if y else None
+            if y and not cy:
+                return f"Variable y = '{y}' inconnue. {_metric_help()}"
             if genre and genre != "evolution":
                 df = df[df["genres"].fillna("").str.contains(genre, case=False)]
 
             if kind == "scatter":
                 if not cy:
-                    return "Un scatter nécessite x ET y numériques."
+                    return ("Un nuage de points a besoin de x ET y. "
+                            f"Précise la variable y (ex. 'heures regardées'). {_metric_help()}")
                 d = df[df["on_twitch"]].dropna(subset=[cx, cy])
                 fig = px.scatter(d, x=cx, y=cy, hover_name="title", title=title)
             elif kind == "hist":
