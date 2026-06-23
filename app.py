@@ -152,16 +152,28 @@ with tab_chat:
 with tab_dash:
     st.subheader("Visualisations clés")
     st.caption("Calculées directement sur les données (sans l'agent).")
-    try:
-        c1, c2 = st.columns(2)
-        with c1:
-            st.plotly_chart(viz.fig_hours_by_genre(), use_container_width=True)
-            st.plotly_chart(viz.fig_top_publishers(), use_container_width=True)
-            st.plotly_chart(viz.fig_metacritic_distribution(), use_container_width=True)
-        with c2:
-            st.plotly_chart(viz.fig_metacritic_vs_viewers(), use_container_width=True)
-            st.plotly_chart(viz.fig_playtime_vs_longevity(), use_container_width=True)
-            st.plotly_chart(viz.fig_genre_evolution(), use_container_width=True)
-    except Exception as e:
-        st.error(f"Impossible de construire le tableau de bord : {e}\n\n"
-                 f"As-tu généré les données ? `python -m src.data_loader`")
+
+    def _safe_chart(builder, label):
+        """Affiche un graphique ; en cas d'erreur, n'impacte pas les autres."""
+        try:
+            st.plotly_chart(builder(), use_container_width=True)
+        except Exception as e:
+            st.warning(f"« {label} » indisponible : {e}")
+
+    charts_left = [
+        (viz.fig_hours_by_genre, "Q1 — Heures par genre"),
+        (viz.fig_top_publishers, "Q3 — Éditeurs"),
+        (viz.fig_metacritic_distribution, "Distribution Metacritic"),
+    ]
+    charts_right = [
+        (viz.fig_metacritic_vs_viewers, "Q2 — Metacritic vs viewers"),
+        (viz.fig_playtime_vs_longevity, "Q4 — Temps de jeu vs longévité"),
+        (viz.fig_genre_evolution, "Q6 — Évolution des genres"),
+    ]
+    c1, c2 = st.columns(2)
+    with c1:
+        for builder, label in charts_left:
+            _safe_chart(builder, label)
+    with c2:
+        for builder, label in charts_right:
+            _safe_chart(builder, label)

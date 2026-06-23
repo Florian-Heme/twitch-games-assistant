@@ -60,13 +60,20 @@ def fig_top_publishers(top: int = 10):
 
 def fig_playtime_vs_longevity():
     """Q4 — temps de jeu vs longévité au classement Twitch."""
+    import numpy as np
+
     df = dl.get_merged()
     df = df[df["on_twitch"]].dropna(subset=["playtime", "months_on_chart"])
     r = df["playtime"].corr(df["months_on_chart"])
     fig = px.scatter(df, x="playtime", y="months_on_chart", hover_name="title",
-                     trendline="ols" if len(df) > 5 else None,
                      color_discrete_sequence=_SEQ, opacity=0.6,
                      title=f"Q4 — Temps de jeu vs mois au classement (r = {r:.3f})")
+    # droite de tendance calculée à la main (évite la dépendance statsmodels)
+    if len(df) > 5:
+        a, b = np.polyfit(df["playtime"], df["months_on_chart"], 1)
+        xs = np.linspace(df["playtime"].min(), df["playtime"].max(), 50)
+        fig.add_scatter(x=xs, y=a * xs + b, mode="lines", name="Tendance",
+                        line=dict(dash="dash", color="#888"))
     fig.update_layout(xaxis_title="Temps de jeu moyen (h)", yaxis_title="Mois dans le top")
     return fig
 
