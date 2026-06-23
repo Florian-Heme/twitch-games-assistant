@@ -116,4 +116,4 @@ twitch-games-assistant/
 - [x] **Étape 3A** — Les 6 outils de l'agent (testés sans LLM)
 - [x] **Étape 3B** — L'agent ReAct (Ollama + mémoire + system prompt)
 - [x] **Étape 4** — Interface Streamlit (chat + graphiques en ligne + tableau de bord)
-- [ ] **Étape 5** — Support de présentation
+- [x] **Étape 5** — Support de présentation (`presentation/Soutenance_Twitch_Games.pptx`)
