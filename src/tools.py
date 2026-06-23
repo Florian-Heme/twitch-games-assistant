@@ -177,6 +177,17 @@ def _clean(s) -> str:
     return "" if s.lower() in _NULLISH else s
 
 
+def _num(v):
+    """Parse une borne numérique optionnelle (gère chaînes, '1e9', None) -> float | None."""
+    s = _clean(v)
+    if not s:
+        return None
+    try:
+        return float(s.replace(" ", "").replace(",", "."))
+    except ValueError:
+        return None
+
+
 def _tokens(s: str) -> set:
     """Ensemble des mots d'un nom (underscores et espaces séparent)."""
     return {t for t in re.split(r"[ _]+", _norm(s)) if t}
@@ -448,7 +459,8 @@ def describe_data(column: str) -> str:
 #  OUTIL 6 — plot_chart
 # ════════════════════════════════════════════════════════════════════════════
 @tool
-def plot_chart(kind: str, x: str, y: str = "", genre: str = "", title: str = "") -> str:
+def plot_chart(kind: str, x: str, y: str = "", genre: str = "", title: str = "",
+               x_min: str = "", x_max: str = "", y_min: str = "", y_max: str = "") -> str:
     """Génère un graphique Plotly et le sauvegarde en HTML dans assets/.
 
     Args:
@@ -457,10 +469,12 @@ def plot_chart(kind: str, x: str, y: str = "", genre: str = "", title: str = "")
               de corrélation de toutes les métriques).
         x: Variable en abscisse (ex. 'genre', 'mode' (multijoueur/solo), 'éditeur',
            'metacritic', 'année de sortie').
-        y: Variable en ordonnée pour 'bar'/'scatter'/'line' (ex. 'heures regardées').
+        y: Variable en ordonnée pour 'bar'/'scatter'/'line'/'heatmap' (ex. 'heures regardées').
         genre: Filtre optionnel sur un genre, ou 'evolution' pour comparer les
                genres dans le temps (utilise les données mensuelles).
         title: Titre du graphique.
+        x_min, x_max: bornes pour ne garder que les jeux dont x est dans l'intervalle.
+        y_min, y_max: bornes pour y. Ex. plafonner les heures à 1 milliard -> y_max=1000000000.
     """
     kind = kind.lower().strip()
     genre, y = _clean(genre), _clean(y)
@@ -488,6 +502,15 @@ def plot_chart(kind: str, x: str, y: str = "", genre: str = "", title: str = "")
                 return f"Variable y = '{y}' inconnue. {_metric_help()}"
             if genre and genre != "evolution":
                 df = df[df["genres"].fillna("").str.contains(genre, case=False)]
+
+            # bornes de zoom : on exclut les jeux hors de l'intervalle demandé
+            for col, lo, hi in ((cx, x_min, x_max), (cy, y_min, y_max)):
+                if col and col in df.columns and pd.api.types.is_numeric_dtype(df[col]):
+                    lo_v, hi_v = _num(lo), _num(hi)
+                    if lo_v is not None:
+                        df = df[df[col] >= lo_v]
+                    if hi_v is not None:
+                        df = df[df[col] <= hi_v]
 
             if kind == "scatter":
                 if not cy:
