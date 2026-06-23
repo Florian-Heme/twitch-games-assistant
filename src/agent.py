@@ -114,7 +114,7 @@ def ask(agent, question: str, thread_id: str = "session", verbose: bool = True) 
             obs = chunk["tools"]["messages"][0].content
             steps.append({**pending, "result": obs})
             if verbose:
-                print(f"  ◀ {obs[:160]}")
+                print(f"  ◀ {obs[:500]}")
             if any(k in obs for k in _SAVED_KEYWORDS):
                 last_saved = obs.split("\n")[0]
 

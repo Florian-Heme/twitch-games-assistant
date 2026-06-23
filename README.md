@@ -115,5 +115,5 @@ twitch-games-assistant/
 - [x] **Étape 2** — Chargement et jointure floue des données (77 % des jeux appariés)
 - [x] **Étape 3A** — Les 6 outils de l'agent (testés sans LLM)
 - [x] **Étape 3B** — L'agent ReAct (Ollama + mémoire + system prompt)
-- [ ] **Étape 4** — Interface Streamlit complète
+- [x] **Étape 4** — Interface Streamlit (chat + graphiques en ligne + tableau de bord)
 - [ ] **Étape 5** — Support de présentation
