@@ -237,6 +237,10 @@ def _category_help() -> str:
     return "Catégories valides : " + ", ".join(f"'{k}'" for k in CATEGORIES if " " not in k)
 
 
+# métriques issues de Twitch (n'existent que pour les jeux présents sur Twitch)
+_TWITCH_METRICS = {"hours_watched_total", "peak_viewers_max", "avg_viewers_mean",
+                   "streamers_mean", "months_on_chart", "best_rank"}
+
 # colonnes à afficher en entier (gros volumes) plutôt qu'avec des décimales
 _BIG_METRICS = {"hours_watched_total", "peak_viewers_max", "avg_viewers_mean",
                 "streamers_mean", "months_on_chart", "best_rank", "release_year",
@@ -448,7 +452,9 @@ def plot_chart(kind: str, x: str, y: str = "", genre: str = "", title: str = "")
     """Génère un graphique Plotly et le sauvegarde en HTML dans assets/.
 
     Args:
-        kind: Type de graphique — 'bar', 'scatter', 'hist', 'pie' ou 'line'.
+        kind: Type de graphique — 'bar', 'scatter', 'hist', 'pie', 'line' ou
+              'heatmap' (carte de densité entre 2 variables ; sans y = matrice
+              de corrélation de toutes les métriques).
         x: Variable en abscisse (ex. 'genre', 'mode' (multijoueur/solo), 'éditeur',
            'metacritic', 'année de sortie').
         y: Variable en ordonnée pour 'bar'/'scatter'/'line' (ex. 'heures regardées').
@@ -513,8 +519,26 @@ def plot_chart(kind: str, x: str, y: str = "", genre: str = "", title: str = "")
                     vc = df[cx].dropna().value_counts().head(15).reset_index()
                     vc.columns = [cx, "count"]
                     fig = px.bar(vc, x=cx, y="count", title=title)
+            elif kind in ("heatmap", "density", "carte de chaleur"):
+                if cy:  # carte de densité 2D entre deux variables numériques
+                    base = df[df["on_twitch"]] if cy in _TWITCH_METRICS or cx in _TWITCH_METRICS else df
+                    d = base.dropna(subset=[cx, cy])
+                    if len(d) < 3:
+                        return "Pas assez de données communes pour cette heatmap."
+                    fig = px.density_heatmap(d, x=cx, y=cy, nbinsx=20, nbinsy=20,
+                                             color_continuous_scale="Purples", title=title)
+                else:  # matrice de corrélation des principales métriques
+                    metrics = ["metacritic", "user_rating", "playtime", "popularity",
+                               "engagement", "library_count", "hours_watched_total",
+                               "peak_viewers_max", "avg_viewers_mean", "months_on_chart"]
+                    d = df[df["on_twitch"]][[m for m in metrics if m in df.columns]].dropna()
+                    corr = d.corr().round(2)
+                    fig = px.imshow(corr, text_auto=True, aspect="auto", zmin=-1, zmax=1,
+                                    color_continuous_scale="RdBu",
+                                    title=title or "Matrice de corrélation des métriques")
             else:
-                return f"Type '{kind}' non supporté. Utilise : bar, scatter, hist, pie, line."
+                return ("Type '{}' non supporté. Utilise : bar, scatter, hist, pie, "
+                        "line, heatmap.".format(kind))
     except KeyError as e:
         return f"Colonne {e} introuvable pour ce graphique. {_metric_help()} {_category_help()}"
 

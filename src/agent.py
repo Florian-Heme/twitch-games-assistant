@@ -50,6 +50,7 @@ EXEMPLES DE CHOIX D'OUTIL :
 - « Stats Twitch de Minecraft » -> twitch_stats(game="Minecraft")
 - « Graphique des heures par genre » -> plot_chart(kind="bar", x="genre", y="heures regardées")
 - « Répartition multijoueur vs solo » -> plot_chart(kind="pie", x="mode", y="heures regardées")
+- « Heatmap note utilisateur vs heures » -> plot_chart(kind="heatmap", x="note utilisateurs", y="heures regardées")
 
 CATÉGORIES disponibles pour x : genre, mode (multijoueur/solo), décennie, style graphique, \
 dimension (2D/3D), éditeur, développeur, thème, esrb, niveau de note, niveau metacritic.
