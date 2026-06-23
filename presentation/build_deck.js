@@ -93,6 +93,31 @@ stats.forEach(([big,lab])=>{
   sy+=1.7;
 });
 
+// ════ SLIDE — SURFACE D'ANALYSE ════
+s=pres.addSlide(); s.background={color:WHITE};
+title(s,"Une large surface d'analyse");
+s.addText("47 colonnes nettoyées : des dizaines de croisements possibles entre le profil des jeux et leur audience Twitch.",
+  {x:M,y:1.35,w:12,h:0.6,fontFace:BF,fontSize:16,color:DARK,margin:0});
+s.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:M,y:2.15,w:5.9,h:2.55,fill:{color:CARD},rectRadius:0.08});
+s.addText("12 catégories — pour regrouper",{x:M+0.3,y:2.3,w:5.4,h:0.4,fontFace:HF,fontSize:16,bold:true,color:PURPLE,margin:0});
+s.addText("genre · mode (multi / solo) · décennie · style graphique · dimension 2D-3D · éditeur · développeur · thème · ESRB · niveau de note · niveau Metacritic",
+  {x:M+0.3,y:2.8,w:5.4,h:1.7,fontFace:BF,fontSize:13.5,color:DARK,lineSpacingMultiple:1.2,margin:0});
+s.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:6.75,y:2.15,w:5.9,h:2.55,fill:{color:CARD},rectRadius:0.08});
+s.addText("24 métriques — numériques",{x:7.05,y:2.3,w:5.4,h:0.4,fontFace:HF,fontSize:16,bold:true,color:PURPLE,margin:0});
+s.addText("Metacritic · note joueurs · temps de jeu · engagement · popularité · bibliothèques · succès — et côté Twitch : heures regardées · pic de viewers · viewers moyens · longévité au classement",
+  {x:7.05,y:2.8,w:5.4,h:1.7,fontFace:BF,fontSize:13.5,color:DARK,lineSpacingMultiple:1.2,margin:0});
+s.addText("6 types de graphiques :",{x:M,y:5.05,w:12,h:0.4,fontFace:HF,fontSize:14,bold:true,color:DARK,margin:0});
+const chips=["barres","nuage de points","courbe","camembert","histogramme","heatmap"];
+let chx=M;
+chips.forEach(c=>{
+  const w=0.45+c.length*0.11;
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:chx,y:5.5,w:w,h:0.45,fill:{color:PURPLE},rectRadius:0.22});
+  s.addText(c,{x:chx,y:5.5,w:w,h:0.45,align:"center",valign:"middle",fontFace:BF,fontSize:12.5,bold:true,color:WHITE,margin:0});
+  chx+=w+0.18;
+});
+s.addText("→ le tout interrogeable en langage naturel ; un pense-bête dans l'app rappelle les noms disponibles.",
+  {x:M,y:6.2,w:12,h:0.5,fontFace:BF,fontSize:13.5,italic:true,color:GREY,margin:0});
+
 // ════ SLIDE 4 — JOINTURE FLOUE ════
 s=pres.addSlide(); s.background={color:WHITE};
 title(s,"Le défi technique : la jointure floue");
@@ -213,6 +238,25 @@ s.addText([
  {text:"une bonne note ne prédit presque pas l'audience Twitch d'un jeu. En revanche, les jeux au contenu long (temps de jeu élevé) restent plus longtemps au classement — la rejouabilité compte plus que la critique.",options:{color:DARK}},
 ],{x:M,y:4.7,w:12,h:1.4,fontFace:BF,fontSize:15,lineSpacingMultiple:1.15,margin:0});
 
+// ════ SLIDE — CONCENTRATION AUDIENCE ════
+s=pres.addSlide(); s.background={color:WHITE};
+title(s,"Découverte : une audience ultra-concentrée");
+s.addText("Quelques titres captent l'essentiel des heures regardées — une distribution en « loi de puissance ».",
+  {x:M,y:1.35,w:12,h:0.6,fontFace:BF,fontSize:16,color:DARK,margin:0});
+function cstat(x,big,lab){
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE,{x,y:2.2,w:3.75,h:1.95,fill:{color:CARD},rectRadius:0.1,
+    shadow:{type:"outer",color:"000000",blur:6,offset:2,angle:90,opacity:0.08}});
+  s.addText(big,{x:x+0.25,y:2.4,w:3.3,h:0.85,fontFace:HF,fontSize:32,bold:true,color:PURPLE,margin:0});
+  s.addText(lab,{x:x+0.25,y:3.28,w:3.3,h:0.75,fontFace:BF,fontSize:13,color:DARK,margin:0});
+}
+cstat(M,"5 jeux","dépassent à eux seuls 1 milliard d'heures regardées");
+cstat(4.78,"≈ 7×","d'écart entre le 1er genre (Action) et le 2e (Shooter)");
+cstat(8.9,"Top 200","seuls les jeux les plus streamés chaque mois sont suivis");
+s.addText([
+  {text:"Conséquence : ",options:{bold:true,color:PURPLE}},
+  {text:"sans filtre, ces extrêmes écrasent tout graphique. D'où la fonction de zoom (plafonner les valeurs) ajoutée à l'assistant pour analyser le reste de la distribution.",options:{color:DARK}},
+],{x:M,y:4.6,w:12,h:1.2,fontFace:BF,fontSize:15,lineSpacingMultiple:1.15,margin:0});
+
 // ════ SLIDE 10 — HALLUCINATIONS ════
 s=pres.addSlide(); s.background={color:DARKBG};
 title(s,"Fiabilité : maîtriser les hallucinations",WHITE);
@@ -230,17 +274,41 @@ mit.forEach(([h,d],i)=>{
   my+=1.5;
 });
 
+// ════ SLIDE — DURCISSEMENT DES OUTILS ════
+s=pres.addSlide(); s.background={color:WHITE};
+title(s,"Durcir les outils pour un petit modèle");
+s.addText("llama 3.2 (3B) commet des erreurs prévisibles. Plutôt que de les subir, les outils les rattrapent — fruit de tests itératifs sur l'app.",
+  {x:M,y:1.35,w:12,h:0.6,fontFace:BF,fontSize:16,color:DARK,margin:0});
+const fixes=[
+ ["Nom de colonne inventé","year_of_release","résolu en release_year (correspondance par mots)"],
+ ["Argument parasite","genre = \"null\"","neutralisé automatiquement"],
+ ["Mauvais axe de filtrage","plafond posé sur la note","redirigé vers les heures regardées"],
+ ["Nombre mal formaté","1,000,000,000","interprété comme 1 milliard"],
+];
+let fy=2.25;
+fixes.forEach(([prob,bad,fix])=>{
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:M,y:fy,w:12,h:0.92,fill:{color:CARD},rectRadius:0.07});
+  s.addText(prob,{x:M+0.3,y:fy,w:3.5,h:0.92,fontFace:HF,fontSize:14,bold:true,color:DARK,valign:"middle",margin:0});
+  s.addText(bad,{x:M+3.9,y:fy,w:3.3,h:0.92,fontFace:"Courier New",fontSize:13,color:"C0392B",valign:"middle",margin:0});
+  s.addText("→",{x:M+7.25,y:fy,w:0.4,h:0.92,align:"center",fontFace:HF,fontSize:18,bold:true,color:PURPLE,valign:"middle",margin:0});
+  s.addText(fix,{x:M+7.75,y:fy,w:4.05,h:0.92,fontFace:BF,fontSize:13,color:"2E7D46",valign:"middle",margin:0});
+  fy+=1.06;
+});
+s.addText("Résultat : une démo qui tient la route même quand le modèle hésite.",
+  {x:M,y:6.7,w:12,h:0.4,fontFace:BF,fontSize:13.5,italic:true,color:GREY,margin:0});
+
 // ════ SLIDE 11 — DÉMO ════
 s=pres.addSlide(); s.background={color:WHITE};
 title(s,"Démonstration — l'application Streamlit");
 s.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:M,y:1.6,w:5.9,h:4.3,fill:{color:CARD},rectRadius:0.1});
 s.addText("💬  Assistant",{x:M+0.35,y:1.85,w:5.2,h:0.5,fontFace:HF,fontSize:20,bold:true,color:PURPLE,margin:0});
 s.addText([
- {text:"Chat en langage naturel",options:{bullet:true,breakLine:true}},
- {text:"Étapes de raisonnement ReAct dépliables",options:{bullet:true,breakLine:true}},
- {text:"Graphiques affichés dans la conversation",options:{bullet:true,breakLine:true}},
+ {text:"Chat en langage naturel + étapes ReAct dépliables",options:{bullet:true,breakLine:true}},
+ {text:"6 types de graphiques rendus dans la conversation",options:{bullet:true,breakLine:true}},
+ {text:"Zoom / plafonnement des valeurs extrêmes",options:{bullet:true,breakLine:true}},
+ {text:"Pense-bête des noms exploitables",options:{bullet:true,breakLine:true}},
  {text:"Boutons de questions d'exemple",options:{bullet:true}},
-],{x:M+0.35,y:2.5,w:5.2,h:3.0,fontFace:BF,fontSize:15,color:DARK,lineSpacingMultiple:1.25,margin:0});
+],{x:M+0.35,y:2.5,w:5.2,h:3.0,fontFace:BF,fontSize:14.5,color:DARK,lineSpacingMultiple:1.2,margin:0});
 s.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:6.8,y:1.6,w:5.85,h:4.3,fill:{color:CARD},rectRadius:0.1});
 s.addText("📊  Tableau de bord",{x:7.15,y:1.85,w:5.2,h:0.5,fontFace:HF,fontSize:20,bold:true,color:PURPLE,margin:0});
 s.addText([
