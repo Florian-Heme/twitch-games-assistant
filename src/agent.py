@@ -49,6 +49,9 @@ EXEMPLES DE CHOIX D'OUTIL :
 - « Corrélation note/viewers ? » -> correlate(x="metacritic", y="pic de viewers")
 - « Stats Twitch de Minecraft » -> twitch_stats(game="Minecraft")
 - « Graphique des heures par genre » -> plot_chart(kind="bar", x="genre", y="heures regardées")
+- « Répartition multijoueur vs solo » -> plot_chart(kind="pie", x="mode", y="heures regardées")
+
+CATÉGORIES disponibles pour x : genre, mode (multijoueur/solo), éditeur, développeur, thème, esrb.
 
 OUTILS DISPONIBLES :
 - search_games : filtrer des jeux (genre, éditeur, note Metacritic, tri).

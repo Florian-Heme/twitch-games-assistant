@@ -59,6 +59,8 @@ COLUMNS = {
         "publisher": "publishers",        # séparés par "|"
         "platforms": "all_platforms",     # séparées par "|"
         "esrb": "esrb_rating",
+        "is_multiplayer": "is_multiplayer",  # 1 = a un mode multijoueur, 0 = solo
+        "game_mode": "game_mode",
         "user_rating": "user_rating",     # /5
         "metacritic": "metacritic",       # /100
         "playtime": "avg_playtime_hours",

@@ -119,6 +119,10 @@ def load_games() -> pd.DataFrame:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce")
 
+    # colonne lisible « mode » à partir de is_multiplayer (pour les graphiques)
+    if "is_multiplayer" in df.columns:
+        df["mode"] = df["is_multiplayer"].map({1: "Multijoueur", 0: "Solo"})
+
     df["title_norm"] = df["title"].map(normalize_title)
 
     # Déduplication : le dataset complet peut répéter un même jeu. On ne garde

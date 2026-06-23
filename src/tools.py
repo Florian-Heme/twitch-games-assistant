@@ -69,6 +69,12 @@ CATEGORIES = {  # colonnes catégorielles
     "éditeur": "publisher",
     "editeur": "publisher",
     "esrb": "esrb",
+    "mode": "mode",
+    "mode de jeu": "mode",
+    "multijoueur": "mode",
+    "solo": "mode",
+    "multiplayer": "mode",
+    "singleplayer": "mode",
 }
 ALL_FRIENDLY = {**METRICS, **CATEGORIES}
 
@@ -371,7 +377,8 @@ def plot_chart(kind: str, x: str, y: str = "", genre: str = "", title: str = "")
 
     Args:
         kind: Type de graphique — 'bar', 'scatter', 'hist', 'pie' ou 'line'.
-        x: Variable en abscisse (ex. 'genre', 'metacritic', 'année de sortie').
+        x: Variable en abscisse (ex. 'genre', 'mode' (multijoueur/solo), 'éditeur',
+           'metacritic', 'année de sortie').
         y: Variable en ordonnée pour 'bar'/'scatter'/'line' (ex. 'heures regardées').
         genre: Filtre optionnel sur un genre, ou 'evolution' pour comparer les
                genres dans le temps (utilise les données mensuelles).
@@ -413,9 +420,18 @@ def plot_chart(kind: str, x: str, y: str = "", genre: str = "", title: str = "")
             elif kind == "hist":
                 fig = px.histogram(df.dropna(subset=[cx]), x=cx, title=title)
             elif kind == "pie":
-                vc = df[cx].dropna().value_counts().head(10).reset_index()
-                vc.columns = [cx, "count"]
-                fig = px.pie(vc, names=cx, values="count", title=title)
+                if cy:  # part d'une métrique par catégorie (ex. heures par mode)
+                    base = df
+                    if cy in ("hours_watched_total", "peak_viewers_max", "avg_viewers_mean",
+                              "streamers_mean", "months_on_chart"):
+                        base = df[df["on_twitch"]]   # métriques Twitch -> jeux concernés
+                    d = base.dropna(subset=[cx, cy])
+                    agg = d.groupby(cx)[cy].sum().reset_index()
+                    fig = px.pie(agg, names=cx, values=cy, title=title)
+                else:   # simple décompte des jeux par catégorie
+                    vc = df[cx].dropna().value_counts().head(10).reset_index()
+                    vc.columns = [cx, "count"]
+                    fig = px.pie(vc, names=cx, values="count", title=title)
             elif kind == "bar":
                 if cy:  # agrégation d'une métrique par catégorie
                     d = df.dropna(subset=[cy])
