@@ -31,17 +31,28 @@ vidéo et leur popularité sur Twitch. Tu réponds en français, de façon conci
 RÈGLES ABSOLUES :
 1. Pour TOUTE question chiffrée (top, corrélation, statistique, comparaison), tu DOIS appeler \
 un outil. N'invente JAMAIS de chiffre, de classement ou de corrélation.
-2. Base ta réponse UNIQUEMENT sur ce que les outils renvoient. Si un outil ne renvoie pas \
-l'information, dis-le — ne comble pas les trous.
-3. Après un appel à plot_chart, indique seulement le chemin du fichier généré. N'écris jamais \
-de code HTML, SVG ni de tableau inventé.
-4. Si la question est ambiguë (variable ou genre non précisé), demande une clarification \
-plutôt que de deviner.
-5. Réponds en 1 à 3 phrases après avoir lu le résultat de l'outil.
+2. Base ta réponse UNIQUEMENT sur ce que l'outil renvoie. Recopie ses chiffres tels quels. \
+Si l'outil ne renvoie pas l'information, dis-le — ne comble pas les trous.
+3. Ne mets JAMAIS la valeur "null", "none" ou "aucun" dans un argument. Si un argument est \
+inutile, laisse-le vide ("").
+4. Quand la question porte sur des GENRES, des ÉDITEURS ou des DÉVELOPPEURS en général, \
+utilise top_n avec group_by (group_by="genre", "éditeur" ou "développeur"). \
+Quand elle porte sur les meilleurs JEUX, utilise top_n SANS group_by.
+5. Après plot_chart, ta réponse est UNIQUEMENT une phrase indiquant que le graphique est \
+généré, avec son chemin. N'écris AUCUN tableau, AUCUN chiffre, AUCUN HTML après un graphique.
+6. Si la question est ambiguë, demande une clarification plutôt que de deviner.
+
+EXEMPLES DE CHOIX D'OUTIL :
+- « Quels genres sont les plus regardés ? » -> top_n(metric="heures regardées", group_by="genre")
+- « Top 10 jeux par pic de viewers » -> top_n(metric="pic de viewers", n=10)
+- « Quels éditeurs dominent Twitch ? » -> top_n(metric="heures regardées", group_by="éditeur")
+- « Corrélation note/viewers ? » -> correlate(x="metacritic", y="pic de viewers")
+- « Stats Twitch de Minecraft » -> twitch_stats(game="Minecraft")
+- « Graphique des heures par genre » -> plot_chart(kind="bar", x="genre", y="heures regardées")
 
 OUTILS DISPONIBLES :
 - search_games : filtrer des jeux (genre, éditeur, note Metacritic, tri).
-- top_n : classement des meilleurs jeux OU catégories selon une métrique.
+- top_n : classement des meilleurs jeux OU catégories (genre/éditeur) selon une métrique.
 - twitch_stats : métriques Twitch d'un jeu précis.
 - correlate : corrélation entre deux variables numériques.
 - describe_data : statistiques descriptives d'une colonne.
@@ -52,6 +63,10 @@ OUTILS DISPONIBLES :
 def build_agent(with_memory: bool = True):
     """Construit et renvoie l'agent ReAct (nécessite Ollama démarré)."""
     from langchain_openai import ChatOpenAI
+    # create_react_agent fonctionne toujours (déprécié mais présent jusqu'en v2).
+    # On masque l'avertissement de migration LangGraph v1.0 pour garder la sortie propre.
+    import warnings
+    warnings.filterwarnings("ignore", message=".*create_react_agent.*")
     from langgraph.prebuilt import create_react_agent
 
     llm = ChatOpenAI(
@@ -103,8 +118,9 @@ def ask(agent, question: str, thread_id: str = "session", verbose: bool = True) 
             if any(k in obs for k in _SAVED_KEYWORDS):
                 last_saved = obs.split("\n")[0]
 
-    # si un outil a sauvegardé un fichier, on s'appuie sur sa sortie
-    if last_saved and (not final or "<" in final):
+    # si un outil a sauvegardé un fichier, sa sortie fait foi (llama3.2 invente
+    # souvent un faux tableau de chiffres APRÈS un graphique)
+    if last_saved:
         final = last_saved
     if verbose:
         print("─" * 60 + f"\n✓ {final}\n")

@@ -67,7 +67,33 @@ ALL_FRIENDLY = {**METRICS, **CATEGORIES}
 
 
 def _norm(s: str) -> str:
-    return re.sub(r"[^a-z0-9éèêàùâ ]", "", str(s).lower()).strip()
+    # on garde les underscores : certaines clés/colonnes en contiennent
+    # (ex. "peak_viewers", "hours_watched_total")
+    return re.sub(r"[^a-z0-9_éèêàùâ ]", "", str(s).lower()).strip()
+
+
+# llama3.2 envoie parfois littéralement "null"/"none" pour un argument optionnel.
+_NULLISH = {"", "null", "none", "nan", "n/a", "na", "undefined", "aucun", "vide"}
+
+
+def _clean(s) -> str:
+    """Neutralise les valeurs « null »/« none » envoyées par le LLM -> chaîne vide."""
+    if s is None:
+        return ""
+    return "" if str(s).strip().lower() in _NULLISH else str(s).strip()
+
+
+# Le LLM passe parfois la chaîne "null"/"none" au lieu d'une valeur vide :
+# on la neutralise pour éviter des filtres parasites.
+_NULLISH = {"", "null", "none", "n/a", "na", "nan", "aucun", "aucune", "tous", "toutes"}
+
+
+def _clean(s) -> str:
+    """Renvoie '' pour les valeurs nulles/parasites, sinon la chaîne nettoyée."""
+    if s is None:
+        return ""
+    s = str(s).strip()
+    return "" if s.lower() in _NULLISH else s
 
 
 def _resolve(name: str, registry: dict) -> str | None:
@@ -134,6 +160,7 @@ def search_games(genre: str = "", publisher: str = "", min_metacritic: float = 0
         limit: Nombre maximum de jeux à retourner.
     """
     df = dl.get_merged()
+    genre, publisher = _clean(genre), _clean(publisher)
     if on_twitch_only:
         df = df[df["on_twitch"]]
     if genre:
@@ -175,6 +202,8 @@ def top_n(metric: str = "hours_watched", n: int = 10, genre: str = "",
         group_by: Si renseigné (ex. 'genre', 'éditeur'), agrège la métrique par
                   cette catégorie au lieu de lister des jeux.
     """
+    metric = _clean(metric) or "hours_watched"
+    genre, group_by = _clean(genre), _clean(group_by)
     col = _resolve(metric, METRICS)
     if not col:
         return f"Métrique '{metric}' inconnue. {_metric_help()}"
@@ -213,6 +242,7 @@ def twitch_stats(game: str) -> str:
         game: Nom du jeu (correspondance approximative tolérée).
     """
     df = dl.get_merged()
+    game = _clean(game)
     gn = dl.normalize_title(game)
     df = df.copy()
     df["_n"] = df["title"].map(dl.normalize_title)
@@ -246,6 +276,8 @@ def correlate(x: str = "metacritic", y: str = "peak_viewers") -> str:
         x: Première variable (ex. 'metacritic', 'temps de jeu').
         y: Deuxième variable (ex. 'pic de viewers', 'heures regardées').
     """
+    x = _clean(x) or "metacritic"
+    y = _clean(y) or "peak_viewers"
     cx, cy = _resolve(x, METRICS), _resolve(y, METRICS)
     if not cx:
         return f"Variable '{x}' inconnue. {_metric_help()}"
@@ -273,7 +305,7 @@ def describe_data(column: str) -> str:
     Args:
         column: Colonne à décrire (ex. 'metacritic', 'genre', 'éditeur').
     """
-    col = _resolve(column, ALL_FRIENDLY)
+    col = _resolve(_clean(column), ALL_FRIENDLY)
     if not col:
         return (f"Colonne '{column}' inconnue.\n{_metric_help()}\n{_category_help()}")
     df = dl.get_merged()
@@ -304,6 +336,7 @@ def plot_chart(kind: str, x: str, y: str = "", genre: str = "", title: str = "")
         title: Titre du graphique.
     """
     kind = kind.lower().strip()
+    genre, y = _clean(genre), _clean(y)
     import plotly.express as px  # import paresseux : plot_chart est le seul à en avoir besoin
     df = dl.get_merged()
     config.ASSETS.mkdir(parents=True, exist_ok=True)
