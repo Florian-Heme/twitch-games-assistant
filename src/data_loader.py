@@ -244,8 +244,28 @@ def get_twitch_global() -> pd.DataFrame:
 
 
 # Permet de (re)construire les données en ligne de commande :
-#   python -m src.data_loader
+#   python -m src.data_loader            -> ne reconstruit QUE si nécessaire
+#   python -m src.data_loader --force    -> force la reconstruction
 if __name__ == "__main__":
+    import sys
+
+    force = "--force" in sys.argv
+
+    def _up_to_date() -> bool:
+        """True si merged.csv existe et est plus récent que tous les CSV bruts."""
+        if not config.MERGED_CSV.exists():
+            return False
+        merged_mtime = config.MERGED_CSV.stat().st_mtime
+        raw_files = [config.GAMES_CSV, config.TWITCH_GAME_CSV]
+        return all(
+            f.exists() and f.stat().st_mtime <= merged_mtime for f in raw_files
+        )
+
+    if _up_to_date() and not force:
+        print(f"✓ merged.csv déjà à jour ({config.MERGED_CSV}). "
+              f"Rien à reconstruire. Utilisez --force pour reconstruire quand même.")
+        sys.exit(0)
+
     m = build_merged()
     n_total = len(m)
     n_match = int(m["on_twitch"].sum())

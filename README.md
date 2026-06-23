@@ -102,6 +102,7 @@ twitch-games-assistant/
 
 - [x] **Étape 1** — Échafaudage du repo (structure, config, README, git)
 - [x] **Étape 2** — Chargement et jointure floue des données (77 % des jeux appariés)
-- [ ] **Étape 3** — Les 6 outils + l'agent ReAct
+- [x] **Étape 3A** — Les 6 outils de l'agent (testés sans LLM)
+- [ ] **Étape 3B** — L'agent ReAct (branchement Ollama)
 - [ ] **Étape 4** — Interface Streamlit complète
 - [ ] **Étape 5** — Support de présentation
