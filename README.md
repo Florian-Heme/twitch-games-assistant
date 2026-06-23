@@ -81,6 +81,17 @@ pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
+## Tester l'agent en ligne de commande (sans Streamlit)
+
+Avec Ollama démarré (`ollama serve`) et le modèle présent (`ollama pull llama3.2`) :
+
+```bash
+python -m src.agent "Quels genres sont les plus regardés sur Twitch ?"
+python -m src.agent            # joue une petite démo de 4 questions
+```
+
+L'agent affiche chaque étape ReAct (▶ appel d'outil, ◀ observation) puis la réponse.
+
 ## Structure du projet
 
 ```
@@ -103,6 +114,6 @@ twitch-games-assistant/
 - [x] **Étape 1** — Échafaudage du repo (structure, config, README, git)
 - [x] **Étape 2** — Chargement et jointure floue des données (77 % des jeux appariés)
 - [x] **Étape 3A** — Les 6 outils de l'agent (testés sans LLM)
-- [ ] **Étape 3B** — L'agent ReAct (branchement Ollama)
+- [x] **Étape 3B** — L'agent ReAct (Ollama + mémoire + system prompt)
 - [ ] **Étape 4** — Interface Streamlit complète
 - [ ] **Étape 5** — Support de présentation
