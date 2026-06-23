@@ -123,6 +123,29 @@ CATEGORIES = {  # colonnes catégorielles
 }
 ALL_FRIENDLY = {**METRICS, **CATEGORIES}
 
+# Référence affichée à l'utilisateur (pense-bête dans Streamlit).
+# Source unique de vérité pour les libellés ; un test vérifie qu'ils se résolvent.
+FIELD_REFERENCE = {
+    "Catégories (pour regrouper / camembert)": [
+        "genre", "mode", "éditeur", "développeur", "thème", "décennie",
+        "style graphique", "dimension", "contrôles", "esrb",
+        "niveau de note", "niveau metacritic",
+    ],
+    "Qualité & popularité du jeu": [
+        "note metacritic", "note utilisateurs", "popularité", "engagement",
+        "temps de jeu", "année de sortie",
+    ],
+    "Communauté (joueurs)": [
+        "nombre de plateformes", "nombre d'avis", "nombre de critiques",
+        "bibliothèques", "succès", "épisodes de la série",
+        "jeux terminés", "joueurs possèdent", "en cours", "abandonné", "à jouer",
+    ],
+    "Métriques Twitch": [
+        "heures regardées", "pic de viewers", "viewers moyens", "streamers",
+        "meilleur rang", "mois au classement",
+    ],
+}
+
 
 def _norm(s: str) -> str:
     # on garde les underscores : certaines clés/colonnes en contiennent

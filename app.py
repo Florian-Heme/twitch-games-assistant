@@ -97,6 +97,17 @@ with tab_chat:
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
+    # Pense-bête : noms exploitables dans les questions
+    from src.tools import FIELD_REFERENCE
+    with st.expander("📖 Sur quoi puis-je vous renseigner ? (noms à utiliser dans vos questions)"):
+        st.caption("Vous pouvez employer ces termes (ou des variantes proches) dans vos questions. "
+                   "Exemple : « heures regardées par décennie » ou « corrélation engagement / bibliothèques ».")
+        cols = st.columns(len(FIELD_REFERENCE))
+        for col, (group, labels) in zip(cols, FIELD_REFERENCE.items()):
+            with col:
+                st.markdown(f"**{group}**")
+                st.markdown("\n".join(f"- {lab}" for lab in labels))
+
     # rejoue l'historique
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
